@@ -1,0 +1,17 @@
+blinker==1.9.0
+certifi==2026.11.20
+cffi==2.1.1
+click==8.5.1
+curl_cffi==0.17.0
+flask==3.1.3
+itsdangerous==2.2.0
+jinja2==3.1.6
+markupsafe==3.0.4
+pillow==13.0.0
+pycparser==3.12
+waitress==3.0.2
+werkzeug==3.1.9
+pyinstaller==6.22.3
+pystray==0.19.5
+pywebview==6.2.1
+pywin32==312

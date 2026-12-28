@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% macro card(p) %}
+  <article class="card {% if p.paused %}paused{% endif %}">
+    <a class="cover" href="{{ url_for('profile', key=p.key) }}">
+      {% if p.cover %}<img loading="lazy" src="{{ url_for('thumb', key=p.key, folder=p.cover[0], name=p.cover[1]) }}" alt="">{% else %}<div class="ph">{{ _('en attente') }}</div>{% endif %}
+    </a>
+    <div class="info">
+      <a class="name" href="{{ url_for('profile', key=p.key) }}">{{ p.label }}</a>
+      <div class="stats">{{ nb(p.count, 'annonce', 'annonces') }} · {{ nb(p.photos, 'photo', 'photos') }} · {{ p.online }} {{ _('en ligne') }}</div>
+      <div class="meta">
+        {{ _('Dernière vérif. :') }} {{ p.last_check|dt }}{% if p.paused %} · <b>{{ _('en pause') }}</b>{% endif %}
+      </div>
+      {% if p.last_error %}<div class="error">{{ p.last_error }}</div>{% endif %}
+      <div class="actions">
+        <a class="btn small" href="{{ url_for('download_zip', key=p.key) }}">ZIP</a>
+        <a class="btn small" href="{{ p.url }}" target="_blank" rel="noopener">Vinted ↗</a>
+        <form method="post" action="{{ url_for('toggle_pause', key=p.key) }}"><button class="btn small">{{ _('Reprendre') if p.paused else _('Pause') }}</button></form>
+        <details class="del">
+          <summary class="btn small danger">{{ _('Retirer') }}</summary>
+          <form method="post" action="{{ url_for('delete_source', key=p.key) }}">
+            <label><input type="checkbox" name="photos" value="1"> {{ _('supprimer aussi les photos') }}</label>
+            <button class="btn small danger">{{ _('Confirmer') }}</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </article>
+{% endmacro %}
+
+{% block body %}
+<section class="panel">
+  <h1>{{ _('Profils suivis') }}</h1>
+  <form class="add" method="post" action="{{ url_for('add_profile') }}">
+    <input name="url" required placeholder="https://www.vinted.fr/member/12345678-pseudo" autocomplete="off">
+    <button class="btn primary">{{ _('Ajouter') }}</button>
+  </form>
+</section>
+{% if not profiles %}<p class="empty">{{ _("Aucun profil pour l'instant. Colle l'adresse d'un profil Vinted ci-dessus.") }}</p>{% endif %}
+<div class="cards">{% for p in profiles %}{{ card(p) }}{% endfor %}</div>
+
+<section class="panel {% if not desktop %}two{% endif %}">
+  {% if not desktop %}<div>
+    <h2>{{ _('Réglages') }}</h2>
+    <form class="inline" method="post" action="{{ url_for('settings') }}">
+      {{ _('Vérifier toutes les') }}
+      <input type="number" name="minutes" min="1" max="1440" value="{{ (cfg.interval // 60) }}">{{ ' ' + _('minutes') }}
+      <button class="btn">{{ _('Enregistrer') }}</button>
+    </form>
+  </div>{% endif %}
+  <div>
+    <h2>{{ _('Journal') }}</h2>
+    <pre id="logs" class="logs">{{ logs|join('\n') }}</pre>
+  </div>
+</section>
+{% endblock %}

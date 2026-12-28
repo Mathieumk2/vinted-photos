@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Paramètres') }} · Vinted photos{% endblock %}
+{% block body %}
+<div class="narrow">
+<nav class="crumbs"><a href="{{ url_for('index') }}">{{ _('Accueil') }}</a> / {{ _('Paramètres') }}</nav>
+<div class="flash" id="move" {% if not move.text %}hidden{% endif %}>{{ move.text }}</div>
+<form class="panel" method="post">
+  <div class="setting">
+    <b><label for="lang">{{ _('Langue') }}</label></b>
+    <select name="lang" id="lang">{% for code, name in langs.items() %}<option value="{{ code }}" {% if code == lang %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  </div>
+  <div class="setting">
+    <b>{{ _('Dossier des photos') }}</b>
+    <div class="path">
+      <input name="photos" id="photos" value="{{ photos }}" data-now="{{ photos }}" aria-label="{{ _('Dossier des photos') }}" spellcheck="false" {% if move.busy %}disabled{% endif %}>
+      <button type="button" class="btn" id="browse" {% if move.busy %}disabled{% endif %}>{{ _('Parcourir…') }}</button>
+      <button type="button" class="btn" id="open">{{ _('Ouvrir') }}</button>
+    </div>
+    <label class="check" id="moverow" hidden><input type="checkbox" name="move" checked>
+      <span>{{ _('Déplacer les photos déjà enregistrées') }}<small>{{ _("Sinon elles restent dans l'ancien dossier, et les annonces encore en ligne seront téléchargées à nouveau.") }}</small></span></label>
+  </div>
+  <div class="setting">
+    <b>{{ _('Vérification') }}</b>
+    {{ _('Toutes les') }} <input type="number" name="minutes" min="1" max="1440" value="{{ minutes }}" required aria-label="{{ _('minutes') }}"> {{ _('minutes') }}
+  </div>
+  <div class="setting">
+    <b>Windows</b>
+    <label class="check"><input type="checkbox" name="autostart" {% if autostart %}checked{% endif %} {% if not installed %}disabled{% endif %}>
+      <span>{{ _('Démarrer avec Windows') }}<small>{% if installed %}{{ _("Sans fenêtre, avec une icône près de l'horloge.") }}{% else %}{{ _('Disponible une fois le programme installé.') }}{% endif %}</small></span></label>
+    <label class="check"><input type="checkbox" name="close_to_tray" {% if s.close_to_tray %}checked{% endif %}>
+      <span>{{ _('Continuer en arrière-plan quand je ferme la fenêtre') }}<small>{{ _("Pour arrêter vraiment : clic droit sur l'icône près de l'horloge, puis Quitter.") }}</small></span></label>
+    <label class="check"><input type="checkbox" name="notify" {% if s.notify %}checked{% endif %}>
+      <span>{{ _('Me prévenir quand de nouvelles photos sont enregistrées') }}</span></label>
+  </div>
+  <div class="setting"><button class="btn primary">{{ _('Enregistrer') }}</button></div>
+</form>
+<p class="meta">{{ _('Version') }} {{ version }} · {{ _('Liste des profils et journal :') }} {{ data }}<br>{{ _('Pour désinstaller : Paramètres de Windows, Applications installées.') }}</p>
+</div>
+<script>
+const photos = document.getElementById("photos"), row = document.getElementById("moverow"), box = document.getElementById("move");
+const changed = () => { row.hidden = photos.value.trim() === photos.dataset.now; };
+photos.addEventListener("input", changed);
+document.getElementById("browse").onclick = async () => {
+  const r = await (await fetch("/parametres/parcourir", {method: "POST"})).json();
+  if (r.path) { photos.value = r.path; changed(); }
+};
+document.getElementById("open").onclick = () => fetch("/parametres/ouvrir-dossier", {method: "POST"});
+let busy = {{ move.busy|tojson }};
+const timer = setInterval(async () => {
+  if (!busy) return clearInterval(timer);
+  const m = await (await fetch("/parametres/deplacement")).json();
+  box.hidden = false; box.textContent = m.text;
+  if (!m.busy) location.href = "/parametres";
+}, 1000);
+</script>
+{% endblock %}

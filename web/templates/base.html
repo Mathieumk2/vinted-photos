@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Vinted photos{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('index') }}">Vinted<span>photos</span></a>
+  <div class="status" id="status">{% if state.running %}{{ _('Vérification en cours…') }}{% endif %}</div>
+  <form method="post" action="{{ url_for('check_now') }}"><button class="btn">{{ _('Vérifier maintenant') }}</button></form>
+  {% if desktop %}<a class="btn" href="/parametres">{{ _('Paramètres') }}</a>{% endif %}
+</header>
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+<script>
+async function poll() {
+  try {
+    const r = await fetch("{{ url_for('api_state') }}");
+    const s = await r.json();
+    const el = document.getElementById("status");
+    if (s.running) el.textContent = {{ _("Vérification de {name}…")|tojson }}.replace("{name}", () => s.running);
+    else if (s.next_in != null) el.textContent = {{ _("Prochaine vérification dans {min} min")|tojson }}.replace("{min}", Math.max(0, Math.round(s.next_in / 60)));
+    else el.textContent = "";
+    const lg = document.getElementById("logs");
+    if (lg) lg.textContent = s.logs.join("\n");
+  } catch (e) {}
+}
+poll(); setInterval(poll, 5000);
+</script>
+</body>
+</html>

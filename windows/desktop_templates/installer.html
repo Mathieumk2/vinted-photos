@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Vinted photos</title><style>/*CSS*/
+main { padding: 28px 28px 20px; max-width: none; } .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.lead { color: var(--mute); margin: 4px 0 20px; } .brand { font-size: 1.6rem; } .head { display: flex; justify-content: space-between; align-items: center; }</style></head>
+<body><main>
+<div class="head"><div class="brand">Vinted<span>photos</span></div><select id="lang" aria-label="Langue / Language" hidden></select></div>
+
+<section id="install" hidden>
+  <p class="lead" id="lead"></p>
+  <div class="setting"><b data-t>Où enregistrer les photos ?</b>
+    <div class="path"><input id="photos" spellcheck="false" aria-label="Photos"><button class="btn" id="browse" data-t>Parcourir…</button></div></div>
+  <div class="setting">
+    <label class="check"><input type="checkbox" id="autostart"><span><span data-t>Démarrer avec Windows</span><small data-t>Sans fenêtre, avec une icône près de l'horloge.</small></span></label>
+    <label class="check"><input type="checkbox" id="desktop"><span data-t>Créer un raccourci sur le Bureau</span></label></div>
+  <p class="meta"><span data-t>Dossier du programme :</span> <span id="dir"></span><br><span data-t>Aucun droit administrateur nécessaire.</span></p>
+</section>
+
+<section id="uninstall" hidden>
+  <p class="lead" data-t>Désinstaller Vinted photos de ce PC ?</p>
+  <p><span data-t>Tes photos sont conservées dans :</span> <b id="kept"></b></p>
+  <label class="check"><input type="checkbox" id="wipe"><span data-t>Supprimer aussi la liste des profils et les réglages</span></label>
+</section>
+
+<section id="done" hidden><p class="lead" id="donetext"></p></section>
+<div class="flash err" id="err" role="alert" hidden></div>
+<div class="foot"><button class="btn" id="cancel" data-t>Annuler</button><button class="btn primary" id="go"></button></div>
+</main><script>
+const $ = id => document.getElementById(id);
+let mode, info, finished = false;
+const tr = text => info.texts[info.lang]?.[text] ?? text;
+const goText = () => tr(mode === "uninstall" ? "Désinstaller" : info.update ? "Mettre à jour" : "Installer");
+document.querySelectorAll("[data-t]").forEach(e => e.dataset.t = e.textContent);
+function translate() {
+  document.documentElement.lang = info.lang;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t));
+  $("lead").textContent = tr(info.update ? "Une version est déjà installée. Elle sera remplacée, tes profils et tes photos sont conservés." : "Sauvegarde automatique des photos de profils Vinted.");
+  $("go").textContent = goText(); $("err").hidden = true;
+}
+window.addEventListener("pywebviewready", async () => {
+  info = await pywebview.api.info();
+  mode = info.mode;
+  for (const [code, name] of Object.entries(info.langs)) $("lang").add(new Option(name, code, false, code === info.lang));
+  $("photos").value = info.photos; $("kept").textContent = info.photos; $("dir").textContent = info.dir;
+  $("autostart").checked = info.autostart; $("desktop").checked = info.desktop;
+  translate(); $(mode).hidden = false; $("lang").hidden = mode !== "install";
+});
+$("lang").onchange = async () => { info.lang = $("lang").value; await pywebview.api.language(info.lang); translate(); };
+$("browse").onclick = async () => { const p = await pywebview.api.browse($("photos").value); if (p) $("photos").value = p; };
+$("cancel").onclick = () => pywebview.api.close();
+$("go").onclick = async () => {
+  if (finished) return pywebview.api.finish();
+  $("err").hidden = true; $("go").disabled = $("cancel").disabled = $("lang").disabled = true;
+  $("go").textContent = tr("Patiente…");
+  const e = mode === "uninstall" ? await pywebview.api.uninstall($("wipe").checked)
+    : await pywebview.api.install($("photos").value, $("autostart").checked, $("desktop").checked);
+  $("go").disabled = $("cancel").disabled = $("lang").disabled = false;
+  if (e) { $("err").textContent = e; $("err").hidden = false; $("go").textContent = goText(); return; }
+  finished = true; $(mode).hidden = true; $("done").hidden = false; $("cancel").hidden = $("lang").hidden = true;
+  $("donetext").textContent = tr(mode === "uninstall" ? "Vinted photos est désinstallé." : "Installation terminée.");
+  $("go").textContent = tr(mode === "uninstall" ? "Fermer" : "Ouvrir Vinted photos");
+};
+</script></body></html>

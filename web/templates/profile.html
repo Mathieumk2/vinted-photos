@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} · Vinted photos{% endblock %}
+{% block body %}
+<nav class="crumbs"><a href="{{ url_for('index') }}">{{ _('Accueil') }}</a> / {{ name }}</nav>
+<section class="panel bar">
+  <div class="tabs">
+    <a class="{{ 'on' if filt == 'tout' }}" href="?f=tout&q={{ q|urlencode }}">{{ _('Toutes') }}</a>
+    <a class="{{ 'on' if filt == 'en-ligne' }}" href="?f=en-ligne&q={{ q|urlencode }}">{{ _('En ligne') }}</a>
+    <a class="{{ 'on' if filt == 'retirees' }}" href="?f=retirees&q={{ q|urlencode }}">{{ _('Retirées / vendues') }}</a>
+  </div>
+  <form class="search" method="get">
+    <input type="hidden" name="f" value="{{ filt }}">
+    <input name="q" value="{{ q }}" placeholder="{{ _('Rechercher un titre, une marque') }}">
+  </form>
+  <a class="btn" href="{{ url_for('download_zip', key=key) }}">{{ _('Tout télécharger (ZIP)') }}</a>
+</section>
+
+<p class="count">{{ nb(items|length, 'annonce', 'annonces') }}</p>
+<div class="grid">
+{% for it in items %}
+  <a class="tile" href="{{ url_for('item', key=key, folder=it.folder) }}">
+    {% if it.files %}<img loading="lazy" src="{{ url_for('thumb', key=key, folder=it.folder, name=it.files[0]) }}" alt="">{% else %}<div class="ph">{{ _('sans photo') }}</div>{% endif %}
+    {% if not it.online %}<span class="tag off">{{ _('retirée') }}</span>{% endif %}
+    <span class="nb">{{ it.files|length }} 📷</span>
+    <div class="cap"><b>{{ it.prix or '' }}</b><span>{{ it.titre }}</span></div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

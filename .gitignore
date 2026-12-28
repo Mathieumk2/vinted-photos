@@ -1,0 +1,8 @@
+# Propre à mon installation (adresses, comptes) : jamais publié
+/deploy/
+/NOTES-PRIVEES.md
+
+/build/
+/dist/
+__pycache__/
+graphify-out/

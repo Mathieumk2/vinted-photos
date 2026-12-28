@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ it.titre }} · Vinted photos{% endblock %}
+{% block body %}
+<nav class="crumbs"><a href="{{ url_for('index') }}">{{ _('Accueil') }}</a> / <a href="{{ url_for('profile', key=key) }}">{{ name }}</a> / {{ it.titre }}</nav>
+<section class="panel itemhead">
+  <div>
+    <h1>{{ it.titre }}</h1>
+    <div class="stats">
+      {% if it.prix %}<b>{{ it.prix }}</b>{% endif %}
+      {% if it.marque %} · {{ it.marque }}{% endif %}
+      {% if it.taille %} · {{ it.taille }}{% endif %}
+       · {{ _('en ligne') if it.online else _('retirée / vendue') }}
+    </div>
+    <div class="meta">{{ _('Enregistrée le') }} {{ it.telecharge_le|dt }} · {{ nb(it.files|length, 'photo', 'photos') }}
+      {% if it.vendeur_id %} · <a href="https://www.vinted.fr/member/{{ it.vendeur_id }}" target="_blank" rel="noopener">{{ _('profil du vendeur') }} ↗</a>{% endif %}</div>
+    {% if it.description %}<p class="desc">{{ it.description }}</p>{% endif %}
+  </div>
+  <a class="btn" href="{{ it.url }}" target="_blank" rel="noopener">{{ _('Voir sur Vinted') }} ↗</a>
+</section>
+<div class="photos">
+{% for f in it.files %}
+  <a href="{{ url_for('media', key=key, folder=it.folder, name=f) }}" target="_blank"><img loading="lazy" src="{{ url_for('media', key=key, folder=it.folder, name=f) }}" alt="photo {{ loop.index }}"></a>
+{% endfor %}
+</div>
+{% endblock %}
